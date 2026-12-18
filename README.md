@@ -1,6 +1,12 @@
 # Smart Academic Companion
 
-A student-focused academic support web application built with **Python, Flask, SQLite, and C**. The project brings together attendance planning, classroom timetable utilities, a C-based study planner, and a faculty academic dashboard, with a small C core exposed to Python through `ctypes`.
+A student-focused academic support web application built with **Python, Flask, C, SQLite/PostgreSQL, and Supabase Auth**. It combines attendance planning, classroom timetable utilities, a C-based study planner, and student/faculty/admin workflows, with a small C core exposed to Python through `ctypes`.
+
+
+
+## Screenshots and demo
+
+No dedicated application screenshot or verified public demo URL was found in the current repository tree. TODO: add a screenshot or a tested demo URL after confirming that it contains only synthetic data.
 
 ## Overview
 
@@ -100,6 +106,28 @@ smart-academic-companion/
 - Python 3.10 or newer
 - GCC with Windows DLL support (for example, MinGW-w64/MSYS2 UCRT64 on Windows)
 - Windows for the provided `c_core/core.dll` loading path
+
+
+## Environment variables
+
+Copy `.env.example` to a local `.env` file and supply values through your local environment. The values below are examples only; do not commit real credentials.
+
+| Name | Example |
+| --- | --- |
+| `SECRET_KEY` | `replace-with-random-local-secret` |
+| `FLASK_ENV` | `development` |
+| `FLASK_DEBUG` | `0` |
+| `APP_BASE_URL` | `http://127.0.0.1:5000` |
+| `SUPABASE_URL` | `https://example.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | `replace-with-publishable-key` |
+| `SUPABASE_SECRET_KEY` | `replace-with-server-only-key` |
+| `DATABASE_URL` | `postgresql://user:password@localhost/example` |
+| `DATABASE_FILE` | `academic.db` |
+| `COOKIE_SECURE` | `0` |
+| `SESSION_LIFETIME_MINUTES` | `60` |
+| `LOG_LEVEL` | `INFO` |
+
+Use a server-only secret key only on the backend. Never expose it through templates, browser JavaScript, or a `VITE_` variable.
 
 ## Setup on Windows
 
@@ -207,23 +235,22 @@ Both algorithms live in `c_core/core.c` and are called from Python through `ctyp
 
 ## Current scope and limitations
 
-The current Flask interface includes these pages and workflows:
+The application includes:
 
-- **Home page** at `/`.
-- **Safe-attendance calculator** at `/attendance`.
-- **Empty classroom finder** at `/classrooms`, backed by the C scheduling library and timetable records.
-- **AI Study Planner** at `/study-planner`. Enter topic names, mastery percentages and estimated study minutes plus the available study time. The page lists topics weakest first, the recommended study order, allocated minutes per topic, total available time, total scheduled time, and any topics that could not fit.
-- **Faculty academic dashboard** at `/risk`, showing attendance, Midterm and End Term marks by subject, pending assessments, incomplete records, rule-based attention flags, and the demonstration risk score.
-- **Faculty record management** at `/faculty/manage`, including student and subject records, attendance, exam marks, assessment creation, and submission status.
-- **Class management** at `/faculty/classes`, for custom classes, student assignment and moving students between classes.
+- **Student workflows:** home page and safe-attendance calculator.
+- **Classroom utilities:** empty-classroom finder backed by the C scheduling library.
+- **Study planner:** a C-based heap implementation that ranks weak topics and allocates available study time.
+- **Faculty workflows:** academic dashboard, attendance/marks/assessment management, and class management.
+- **Authentication and roles:** Supabase Auth sign-in, sign-up, password recovery, and role-aware redirects; faculty/admin authorization is based on server-side profile data rather than a client-selected role.
+- **Persistence options:** local SQLite support and a PostgreSQL/Supabase deployment path described in `DEPLOYMENT.md`.
 
-The at-risk labels are demonstration rules based on academic thresholds; they are not validated evidence of real-world prediction accuracy. The dashboard now shows an individual logistic-regression risk score next to each student, trained on those rule-based labels and broken down by strongest contributing factor. It is a teaching demonstration: it is not a validated dropout predictor and must not be used to decide anything about a student. Students without complete attendance, marks and assignment data are shown as "No prediction". If the model cannot be trained (for example, fewer than 10 students with complete data), the dashboard shows a notice and keeps working. There is no authentication or role-based access control in the current scope, so do not expose the app publicly or use it for real student records without a security and privacy review.
+The academic-risk score is a teaching demonstration trained from rule-based labels. It is not a validated dropout predictor and must not be used to make decisions about real students. The included seed data is synthetic and must not be confused with real student records.
 
-No deployment configuration is included. The application is a Windows-targeted Flask app that loads a locally compiled `c_core/core.dll`, keeps its data in a local SQLite file and has no authentication, so it is intended to run locally for the demonstration. Hosting it would need a Linux build of the C core, a persistent writable database and an authentication layer first.
+The repository contains authentication code, database migrations, and a Render deployment blueprint. However, the checked-in deployment guide says the Render web service still requires setup; no verified public live demo is claimed here.
 
-The provided DLL build command targets Windows. Linux and macOS need a platform-specific shared-library build and corresponding loader path. Seed data is synthetic and should not be treated as real student information.
+The supplied C DLL build command targets Windows. Linux and macOS require a platform-specific shared-library build and matching loader configuration. Do not deploy this project with real academic records until authentication, access controls, privacy requirements, and hosting configuration have been reviewed for that use.
 
-**Data safety:** `python database.py` initializes the schema and applies compatibility columns without intentionally clearing existing rows. `python seed_data.py` clears existing project-table rows before inserting demo data; use it only with disposable demo data or after making a verified backup.
+**Data safety:** the seed script clears project-table rows before inserting demo records. Use it only with disposable demonstration data or after making a verified backup.
 
 ## Contributing
 
@@ -234,4 +261,9 @@ The provided DLL build command targets Windows. Linux and macOS need a platform-
 
 ## License
 
-No license file is currently documented in this repository. Unless a license is added, reuse and redistribution are not explicitly granted.
+MIT License (see [LICENSE](LICENSE), added in the open documentation/CI PR).
+
+
+## Project status
+
+In progress / academic project. The core attendance, classroom, study-planning, authentication, and role-aware dashboard flows are present; deployment setup and any production-data use remain unverified.
